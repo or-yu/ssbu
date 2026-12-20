@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>特殊お任せ｜スマブラSP 対戦ルーム</title>
+<meta name="description" content="スマブラSPの特殊お任せルールを登録なしで遊べる対戦ルーム。合言葉で入室し、ランダムに選ばれた5体から使用キャラ3体を選びます。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f0f13;--panel:#1a1a21;--line:#2c2c36;--ink:#f5f2ea;--mute:#a19fa8;--red:#ff3344;--p1:#ff3b3b;--p2:#2f80ff;--gold:#ffc400;--ok:#3ddc84;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,.num,.big{font-family:"Dela Gothic One","Noto Sans JP",sans-serif;font-weight:400;line-height:1.1;margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 18px;font-weight:700}
+button:disabled{cursor:not-allowed;opacity:.4}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--red);color:#fff;position:relative;overflow:hidden}
+header::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,transparent 0 38px,rgba(0,0,0,.08) 38px 76px);pointer-events:none}
+header .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-block:14px;position:relative;z-index:1}
+header h1{font-size:clamp(26px,5vw,40px)}
+header .sub{font-weight:700;opacity:.9;font-size:14px}
+header .right{margin-inline-start:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:8px;background:rgba(0,0,0,.25);border-radius:99px;padding:6px 14px;font-size:14px;font-weight:700}
+.dot{width:10px;height:10px;border-radius:50%;background:#999}
+.dot.on{background:var(--ok)}.dot.wait{background:var(--gold)}.dot.off{background:#222}
+.ghost{background:rgba(0,0,0,.28);color:#fff}
+.steps{display:flex;gap:6px;padding-block:14px;overflow-x:auto}
+.steps li{list-style:none;flex:1 0 auto;padding:8px 14px;border-radius:8px;background:var(--panel);color:var(--mute);font-weight:700;font-size:14px;white-space:nowrap;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%,10px 50%)}
+.steps li.done{color:var(--ink);background:#2a2a33}
+.steps li.now{background:var(--gold);color:#111}
+.steps ol{display:contents}
+</style>
+<header>
+  <div class="wrap">
+    <div><h1>特殊お任せ</h1><div class="sub">大乱闘スマッシュブラザーズ SPECIAL 対戦ルーム</div></div>
+    <div class="right">
+      <span class="pill hidden" id="roomPill"><span class="dot" id="netDot"></span><span id="netText">接続中…</span></span>
+      <button class="ghost hidden" id="copyBtn" type="button">招待リンクをコピー</button>
+      <button class="ghost hidden" id="leaveBtn" type="button">退室</button>
+    </div>
+  </div>
+</header>
+<nav class="wrap" aria-label="進行状況"><ol class="steps" id="steps">
+  <li>① 入室</li><li>② 対戦相手決定</li><li>③ お任せキャラ選出</li><li>④ 使用キャラ選出</li><li>⑤ 結果発表</li>
+</ol></nav>
+
+<style>
+#entry{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center;padding-block:28px 48px}
+@media(max-width:820px){#entry{grid-template-columns:minmax(0,1fr)}}
+.hero h2{font-size:clamp(34px,6vw,54px)}
+.hero h2 em{font-style:normal;color:var(--gold)}
+.hero p{color:var(--mute);max-width:34em}
+.rules{display:grid;gap:10px;margin:22px 0 0;padding:0}
+.rules li{list-style:none;display:flex;gap:12px;align-items:baseline;background:var(--panel);border-radius:12px;padding:12px 16px}
+.rules b{font-family:"Dela Gothic One",sans-serif;font-weight:400;color:var(--gold);font-size:22px;flex:none;width:1.4em}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px}
+.card h2{font-size:26px;margin-bottom:16px}
+label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
+input[type=text],input[type=password]{width:100%;min-height:48px;font-size:16px;background:#101015;border:2px solid var(--line);border-radius:10px;padding:0 14px}
+input:focus{border-color:var(--gold);outline:none}
+.hint{color:var(--mute);font-size:13px;margin:6px 0 0}
+.primary{background:var(--gold);color:#111;width:100%;margin-top:20px;font-size:18px;min-height:52px}
+.err{color:#ff8a8a;font-size:14px;margin:10px 0 0;min-height:1.4em}
+</style>
+<main class="wrap" id="entry">
+  <section class="hero">
+    <h2>5体の<em>お任せ</em>から<br>3体を選んで戦え。</h2>
+    <p>アカウント登録なしで、友達と同じ合言葉を入れるだけで同じ部屋に入れます。</p>
+    <ol class="rules">
+      <li><b>1</b><span>同じ合言葉で入室し、1P・2Pの席に座って対戦相手を決める</span></li>
+      <li><b>2</b><span>全ファイター（DLC含む）からそれぞれ5体がランダムに選ばれる。お互いの5体は見える</span></li>
+      <li><b>3</b><span>自分の5体から使用する3体を選んで決定。両者の決定後に相手の3体が公開される</span></li>
+    </ol>
+  </section>
+  <form class="card" id="joinForm" autocomplete="off">
+    <h2>入室</h2>
+    <label for="nameIn">プレイヤー名</label>
+    <input type="text" id="nameIn" maxlength="16" placeholder="例：たろう" required>
+    <label for="passIn">部屋の合言葉</label>
+    <input type="password" id="passIn" maxlength="64" placeholder="友達と決めた合言葉" required>
+    <p class="hint">同じ合言葉を入力した人が同じ部屋に入ります。他の人と被りにくい合言葉にしてください。</p>
+    <button class="primary" type="submit" id="joinBtn">入室する</button>
+    <p class="err" id="joinErr" role="alert"></p>
+  </form>
+</main>
+
+<style>
+#room{padding-block:8px 48px}
+.seats{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:stretch}
+.vs{align-self:center;font-family:"Dela Gothic One",sans-serif;font-size:34px;color:var(--gold);transform:skewX(-8deg)}
+.seat{border-radius:16px;padding:16px 18px;background:var(--panel);border:3px solid var(--line);display:flex;align-items:center;gap:14px;flex-wrap:wrap;min-height:92px}
+.seat .tag{font-family:"Dela Gothic One",sans-serif;font-size:30px;line-height:1}
+.seat.p1 .tag{color:var(--p1)}.seat.p2 .tag{color:var(--p2)}
+.seat.p1.filled{border-color:var(--p1);background:linear-gradient(120deg,rgba(255,59,59,.22),var(--panel) 70%)}
+.seat.p2.filled{border-color:var(--p2);background:linear-gradient(120deg,rgba(47,128,255,.22),var(--panel) 70%)}
+.seat .who{font-weight:900;font-size:20px;overflow-wrap:anywhere}
+.seat .who small{display:block;font-weight:700;font-size:12px;color:var(--mute)}
+.seat button{margin-inline-start:auto}
+.sit{background:var(--ink);color:#111}
+.stand{background:#33333d;color:var(--ink)}
+@media(max-width:600px){.seats{grid-template-columns:minmax(0,1fr)}.vs{justify-self:center;font-size:26px}}
+</style>
+<main class="wrap hidden" id="room">
+  <section class="seats" id="seats" aria-label="対戦席"></section>
+
+<style>
+.banner{margin:18px 0 0;border-radius:14px;padding:14px 18px;background:#24242c;font-weight:700;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.banner.go{background:var(--gold);color:#111}
+.banner .big{font-size:22px}
+.board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:18px}
+@media(max-width:860px){.board{grid-template-columns:minmax(0,1fr)}}
+.side{background:var(--panel);border-radius:18px;padding:16px;border-top:6px solid var(--line)}
+.side.s1{border-top-color:var(--p1)}.side.s2{border-top-color:var(--p2)}
+.side-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.side-h .num{font-size:22px}
+.s1 .side-h .num{color:var(--p1)}.s2 .side-h .num{color:var(--p2)}
+.side-h .nm{font-weight:900;font-size:18px;overflow-wrap:anywhere}
+.chip{margin-inline-start:auto;font-size:13px;font-weight:700;padding:4px 12px;border-radius:99px;background:#2d2d37;color:var(--mute);white-space:nowrap}
+.chip.ok{background:rgba(61,220,132,.16);color:var(--ok)}
+.chip.me{background:var(--gold);color:#111}
+.label{font-size:13px;color:var(--mute);font-weight:700;margin:4px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+@media(max-width:520px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.fc{position:relative;display:flex;flex-direction:column;align-items:stretch;padding:0;min-height:112px;border-radius:12px;background:#24242d;border:3px solid transparent;overflow:hidden;text-align:center;font-weight:700;color:var(--ink);transition:transform .12s,opacity .2s,border-color .12s}
+.fc .band{height:44px;display:grid;place-items:center;background:hsl(var(--h) 70% 42%);color:#fff}
+.fc .band .num{font-size:20px;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.fc .nm{flex:1;display:grid;place-items:center;padding:6px 4px;font-size:13px;line-height:1.3;overflow-wrap:anywhere}
+.fc .dlc{position:absolute;top:3px;inset-inline-start:4px;font-size:10px;font-weight:900;background:rgba(0,0,0,.45);color:#fff;border-radius:4px;padding:0 4px}
+button.fc:hover:not(:disabled){transform:translateY(-3px)}
+.fc.on{border-color:var(--gold);box-shadow:0 0 0 2px rgba(255,196,0,.25)}
+.fc .ord{position:absolute;top:4px;inset-inline-end:4px;width:24px;height:24px;border-radius:50%;background:var(--gold);color:#111;display:grid;place-items:center;font-family:"Dela Gothic One",sans-serif;font-size:14px}
+.fc.off{opacity:.32;filter:grayscale(.8)}
+.deal .fc{animation:deal .45s both}
+.deal .fc:nth-child(2){animation-delay:.07s}.deal .fc:nth-child(3){animation-delay:.14s}.deal .fc:nth-child(4){animation-delay:.21s}.deal .fc:nth-child(5){animation-delay:.28s}
+@keyframes deal{from{opacity:0;transform:translateY(18px) rotateX(70deg)}to{opacity:1;transform:none}}
+.picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.slot{border:2px dashed var(--line);border-radius:12px;min-height:54px;display:flex;align-items:center;gap:8px;padding:6px 10px;font-weight:700;font-size:14px;color:var(--mute)}
+.slot.f{border-style:solid;border-color:var(--gold);color:var(--ink);background:rgba(255,196,0,.08)}
+.slot .num{font-size:18px;color:var(--gold);flex:none}
+.slot span:last-child{overflow-wrap:anywhere;line-height:1.3}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.acts .go{background:var(--gold);color:#111;flex:1}
+.acts .sub{background:#33333d}
+.empty{color:var(--mute);padding:26px 8px;text-align:center;font-weight:700}
+.result{margin-top:18px;border-radius:18px;padding:18px;background:linear-gradient(110deg,rgba(255,59,59,.25),transparent 45%,transparent 55%,rgba(47,128,255,.25)),var(--panel);display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:center}
+.result h3{grid-column:1/-1;margin:0;font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:24px;color:var(--gold)}
+.result .team{display:grid;gap:6px}
+.result .team b{font-size:14px;color:var(--mute)}
+.result .team div{font-weight:900;font-size:17px}
+.result .t2{text-align:end}
+.result .vs{font-size:28px}
+@media(max-width:600px){.result{grid-template-columns:minmax(0,1fr)}.result .t2{text-align:start}.result .vs{justify-self:center}}
+</style>
+  <div id="banner" class="banner" role="status"></div>
+  <section id="resultBox" class="result hidden" aria-live="polite"></section>
+  <section class="board" id="board"></section>
+
+<style>
+.members{margin-top:22px;background:var(--panel);border-radius:18px;padding:16px 18px}
+.members h2{font-size:20px;margin-bottom:10px}
+.members ul{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0}
+.members li{list-style:none;background:#26262f;border-radius:99px;padding:6px 14px;font-weight:700;font-size:14px;overflow-wrap:anywhere}
+.members li i{font-style:normal;color:var(--mute);font-weight:400;margin-inline-start:6px}
+.members li.p1{box-shadow:inset 0 0 0 2px var(--p1)}.members li.p2{box-shadow:inset 0 0 0 2px var(--p2)}
+.note{color:var(--mute);font-size:13px;margin:12px 0 0}
+</style>
+  <section class="members" aria-label="入室者">
+    <h2>入室者 <span id="memberCount"></span></h2>
+    <ul id="memberList"></ul>
+    <p class="note">席に座っていない人は観戦者です。観戦者には両者のお任せ5体と、選択中の使用キャラがリアルタイムで表示されます。</p>
+  </section>
+</main>
+
+<style>
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#111;font-weight:700;padding:12px 20px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:9;max-width:calc(100vw - 32px)}
+footer{color:var(--mute);font-size:12px;text-align:center;padding:24px 16px 32px}
+</style>
+<div id="toast" class="hidden" role="status"></div>
+<footer>非公式のファンツールです。部屋のやり取りは公開の中継サーバー（MQTT）を通ります。</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+{
+// ===== ファイター一覧（DLC含む／ポケモントレーナー・ホムラ/ヒカリは1枠） =====
+const FIGHTERS = [
+["01","マリオ"],["02","ドンキーコング"],["03","リンク"],["04","サムス"],["04ε","ダークサムス"],["05","ヨッシー"],["06","カービィ"],["07","フォックス"],["08","ピカチュウ"],["09","ルイージ"],
+["10","ネス"],["11","キャプテン・ファルコン"],["12","プリン"],["13","ピーチ"],["13ε","デイジー"],["14","クッパ"],["15","アイスクライマー"],["16","シーク"],["17","ゼルダ"],["18","ドクターマリオ"],
+["19","ピチュー"],["20","ファルコ"],["21","マルス"],["21ε","ルキナ"],["22","こどもリンク"],["23","ガノンドロフ"],["24","ミュウツー"],["25","ロイ"],["25ε","クロム"],["26","Mr.ゲーム&ウォッチ"],
+["27","メタナイト"],["28","ピット"],["28ε","ブラックピット"],["29","ゼロスーツサムス"],["30","ワリオ"],["31","スネーク"],["32","アイク"],["33-35","ポケモントレーナー"],["36","ディディーコング"],["37","リュカ"],
+["38","ソニック"],["39","デデデ"],["40","ピクミン&オリマー"],["41","ルカリオ"],["42","ロボット"],["43","トゥーンリンク"],["44","ウルフ"],["45","むらびと"],["46","ロックマン"],["47","Wii Fit トレーナー"],
+["48","ロゼッタ&チコ"],["49","リトル・マック"],["50","ゲッコウガ"],["51","Mii 格闘タイプ"],["52","Mii 剣術タイプ"],["53","Mii 射撃タイプ"],["54","パルテナ"],["55","パックマン"],["56","ルフレ"],["57","シュルク"],
+["58","クッパJr."],["59","ダックハント"],["60","リュウ"],["60ε","ケン"],["61","クラウド"],["62","カムイ"],["63","ベヨネッタ"],["64","インクリング"],["65","リドリー"],["66","シモン"],
+["66ε","リヒター"],["67","キングクルール"],["68","しずえ"],["69","ガオガエン"],["70","パックンフラワー",1],["71","ジョーカー",1],["72","勇者",1],["73","バンジョー&カズーイ",1],["74","テリー",1],["75","ベレト/ベレス",1],
+["76","ミェンミェン",1],["77","スティーブ/アレックス",1],["78","セフィロス",1],["79-80","ホムラ/ヒカリ",1],["81","カズヤ",1],["82","ソラ",1]
+];
+const FMAP = new Map(FIGHTERS.map((f,i)=>[f[0],{no:f[0],name:f[1],dlc:!!f[2],hue:Math.round(i*137.508)%360}]));
+window.__FIGHTER_COUNT = FIGHTERS.length;
+
+// ===== 設定 =====
+const qs = new URLSearchParams(location.search);
+const BROKER = qs.get('broker') || 'wss://broker.emqx.io:8084/mqtt';
+const NS = 'smash-tokushu-omakase/v1';
+const BEAT = 10000, ALIVE = 35000, STALE = 120000;
+
+// ===== 状態 =====
+const $ = id => document.getElementById(id);
+let client = null, base = '', connected = false, everConnected = false;
+let me = null;               // {cid,name,seat,seatTs,match}
+const others = new Map();    // cid -> {data, heard}
+let lastSig = '', dealt = new Set(), beatTimer = 0, tickTimer = 0;
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rid = () => { const a = new Uint8Array(8); crypto.getRandomValues(a); return [...a].map(b=>b.toString(16).padStart(2,'0')).join(''); };
+function ss(k, v){ try{ if(v===undefined) return JSON.parse(sessionStorage.getItem(k)); if(v===null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, JSON.stringify(v)); }catch(e){ return null; } }
+function ls(k, v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k, v); }catch(e){ return null; } }
+
+async function hashRoom(pass){
+  const txt = 'smash-omakase:' + pass;
+  if (crypto.subtle) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt));
+    return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,32);
+  }
+  let h1 = 0x811c9dc5, h2 = 0x1234567; // フォールバック（非セキュア環境用）
+  for (const ch of txt) { const c = ch.codePointAt(0); h1 = Math.imul(h1 ^ c, 16777619) >>> 0; h2 = Math.imul(h2 ^ c, 2246822507) >>> 0; }
+  return h1.toString(16) + h2.toString(16);
+}
+
+function roll5(){
+  const ids = FIGHTERS.map(f=>f[0]);
+  const r = new Uint32Array(5); crypto.getRandomValues(r);
+  for (let i = 0; i < 5; i++) { const j = i + (r[i] % (ids.length - i)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+  return ids.slice(0,5);
+}
+
+// 受信データは信用しない：形を確かめて整える
+function clean(d){
+  if (!d || typeof d !== 'object') return null;
+  const out = {
+    cid: String(d.cid||'').slice(0,40),
+    name: (String(d.name||'').trim().slice(0,16)) || '名無し',
+    seat: d.seat === 1 || d.seat === 2 ? d.seat : null,
+    seatTs: Number.isFinite(d.seatTs) ? d.seatTs : 0,
+    ts: Number.isFinite(d.ts) ? d.ts : 0,
+    match: null
+  };
+  const m = d.match;
+  if (out.seat && m && typeof m.key === 'string' && m.key.length < 200 && Number.isInteger(m.round) && m.round >= 1 && m.round < 1e6
+      && Array.isArray(m.roll) && m.roll.length === 5 && new Set(m.roll).size === 5 && m.roll.every(x => FMAP.has(x))) {
+    let picks = Array.isArray(m.picks) ? m.picks.filter(x => m.roll.includes(x)) : [];
+    picks = [...new Set(picks)].slice(0,3);
+    out.match = { key: m.key, round: m.round, roll: m.roll.slice(), picks, locked: m.locked === true && picks.length === 3 };
+  }
+  return out;
+}
+
+// ===== 通信 =====
+function topicOf(cid){ return base + '/m/' + cid; }
+function publishMe(){
+  ss('omakase-me', me);
+  if (!client || !connected) return;
+  client.publish(topicOf(me.cid), JSON.stringify({ ...me, ts: Date.now(), v: 1 }), { retain: true, qos: 1 });
+}
+function setNet(state, text){
+  $('netDot').className = 'dot ' + state; $('netText').textContent = text;
+}
+
+async function join(name, pass, restored){
+  base = NS + '/' + await hashRoom(pass);
+  me = restored && restored.cid ? restored : { cid: rid(), name, seat: null, seatTs: 0, match: null };
+  me.name = name;
+  ss('omakase-session', { name, pass }); ss('omakase-me', me); ls('omakase-name', name);
+  $('entry').classList.add('hidden'); $('room').classList.remove('hidden');
+  ['roomPill','copyBtn','leaveBtn'].forEach(id => $(id).classList.remove('hidden'));
+  setNet('wait', '接続中…');
+  update(true);
+
+  if (typeof mqtt === 'undefined') { setNet('off', '通信ライブラリを読み込めません'); return; }
+  client = mqtt.connect(BROKER, {
+    clientId: 'sto_' + me.cid + '_' + rid().slice(0,4), clean: true, keepalive: 30, reconnectPeriod: 2500, connectTimeout: 10000,
+    will: { topic: topicOf(me.cid), payload: '', retain: true, qos: 1 }
+  });
+  client.on('connect', () => {
+    connected = true; everConnected = true; setNet('on', '接続中');
+    client.subscribe(base + '/m/+', { qos: 1 }, () => { publishMe(); update(); });
+  });
+  client.on('reconnect', () => setNet('wait', '再接続中…'));
+  client.on('offline', () => { connected = false; setNet('wait', '再接続中…'); });
+  client.on('close', () => { connected = false; });
+  client.on('error', () => { if (!everConnected) setNet('off', '中継サーバーに接続できません'); });
+  client.on('message', (topic, buf) => {
+    const cid = topic.slice(topic.lastIndexOf('/') + 1);
+    if (cid === me.cid) return;
+    if (!buf || buf.length === 0) { others.delete(cid); update(); return; }
+    let d; try { d = clean(JSON.parse(new TextDecoder().decode(buf))); } catch(e) { return; }
+    if (!d || d.cid !== cid) return;
+    if (Date.now() - d.ts > STALE) return;        // 古い残骸は無視
+    others.set(cid, { data: d, heard: Date.now() });
+    update();
+  });
+  clearInterval(beatTimer); clearInterval(tickTimer);
+  beatTimer = setInterval(publishMe, BEAT);
+  tickTimer = setInterval(() => update(), 4000);
+}
+
+function leave(){
+  clearInterval(beatTimer); clearInterval(tickTimer);
+  if (client) {
+    const c = client; client = null;
+    try { c.publish(topicOf(me.cid), '', { retain: true, qos: 1 }, () => c.end(true)); } catch(e) {}
+    setTimeout(() => { try { c.end(true); } catch(e) {} }, 1500);
+  }
+  connected = false; others.clear(); me = null; lastSig = ''; dealt.clear();
+  ss('omakase-session', null); ss('omakase-me', null);
+  $('room').classList.add('hidden'); $('entry').classList.remove('hidden');
+  ['roomPill','copyBtn','leaveBtn'].forEach(id => $(id).classList.add('hidden'));
+  setSteps(0);
+}
+
+// ===== 状態の導出と自分の状態の調整 =====
+function derive(){
+  const now = Date.now();
+  const list = [{ ...me, self: true }];
+  for (const [cid, o] of others) if (now - o.heard < ALIVE) list.push({ ...o.data, self: false });
+  const seats = {};
+  for (const s of [1,2]) {
+    seats[s] = list.filter(m => m.seat === s).sort((a,b) => (a.seatTs - b.seatTs) || (a.cid < b.cid ? -1 : 1))[0] || null;
+  }
+  let key = null, round = 1;
+  if (seats[1] && seats[2]) {
+    key = seats[1].cid + '@' + seats[1].seatTs + '|' + seats[2].cid + '@' + seats[2].seatTs;
+    for (const s of [1,2]) { const m = seats[s].match; if (m && m.key === key) round = Math.max(round, m.round); }
+  }
+  const cur = s => { const m = seats[s] && seats[s].match; return m && key && m.key === key && m.round === round ? m : null; };
+  const m1 = cur(1), m2 = cur(2);
+  return { list, seats, key, round, m1, m2, revealed: !!(m1 && m2 && m1.locked && m2.locked) };
+}
+
+function reconcile(v){
+  let changed = false;
+  if (me.seat && (!v.seats[me.seat] || v.seats[me.seat].cid !== me.cid)) {
+    me.seat = null; me.seatTs = 0; me.match = null; changed = true;
+    toast('その席は先に埋まりました');
+  } else if (me.seat && v.key) {
+    const m = me.match;
+    if (!m || m.key !== v.key || m.round < v.round) {
+      me.match = { key: v.key, round: v.round, roll: roll5(), picks: [], locked: false }; changed = true;
+    }
+  }
+  if (changed) publishMe();
+  return changed;
+}
+
+function update(force){
+  if (!me) return;
+  let v = derive();
+  if (reconcile(v)) v = derive();
+  render(v, force);
+}
+
+// ===== 描画 =====
+function setSteps(n){
+  const ol = $('steps'), lis = [...ol.children];
+  lis.forEach((li,i) => li.className = i < n ? 'done' : i === n ? 'now' : '');
+  if (lis[n]) ol.scrollLeft = Math.max(0, lis[n].offsetLeft - ol.offsetLeft - 16);
+}
+
+function card(id, o){
+  const f = FMAP.get(id);
+  const cls = 'fc' + (o.on ? ' on' : '') + (o.off ? ' off' : '');
+  const inner = `${f.dlc ? '<span class="dlc">DLC</span>' : ''}${o.ord ? `<span class="ord">${o.ord}</span>` : ''}<span class="band"><span class="num">${esc(f.no)}</span></span><span class="nm">${esc(f.name)}</span>`;
+  return o.btn
+    ? `<button type="button" class="${cls}" style="--h:${f.hue}" data-pick="${esc(id)}" aria-pressed="${o.on ? 'true' : 'false'}" ${o.dis ? 'disabled' : ''}>${inner}</button>`
+    : `<div class="${cls}" style="--h:${f.hue}">${inner}</div>`;
+}
+
+function slots(picks, hidden){
+  return '<div class="picks">' + [0,1,2].map(i => {
+    const id = picks[i];
+    if (hidden) return `<div class="slot"><span class="num">${i+1}</span><span>？</span></div>`;
+    if (!id) return `<div class="slot"><span class="num">${i+1}</span><span>未選択</span></div>`;
+    const f = FMAP.get(id);
+    return `<div class="slot f"><span class="num">${i+1}</span><span>${esc(f.name)}</span></div>`;
+  }).join('') + '</div>';
+}
+
+function sideHTML(s, v){
+  const p = v.seats[s], m = s === 1 ? v.m1 : v.m2;
+  const mine = p && p.self;
+  const spectator = !me.seat;
+  let h = `<div class="side-h"><span class="num">${s}P</span><span class="nm">${p ? esc(p.name) : '空席'}</span>`;
+  if (!p) return h + '</div><div class="empty">対戦者を待っています</div>';
+  let chip = '';
+  if (!m) chip = '<span class="chip">抽選中…</span>';
+  else if (m.locked) chip = '<span class="chip ok">決定済み</span>';
+  else chip = `<span class="chip${mine ? ' me' : ''}">${mine ? 'あなた：3体を選んでください' : '選択中…'}</span>`;
+  h += chip + '</div>';
+  if (!m) return h + '<div class="empty">お任せキャラを選出中…</div>';
+
+  const showPicks = mine || spectator || v.revealed;
+  const dealKey = p.cid + '#' + m.key + '#' + m.round;
+  const deal = !dealt.has(dealKey); dealt.add(dealKey);
+  h += `<div class="label">お任せ選出（ランダム5体）</div><div class="grid${deal ? ' deal' : ''}">`;
+  h += m.roll.map(id => {
+    const idx = m.picks.indexOf(id);
+    const on = showPicks && idx >= 0;
+    const off = v.revealed && idx < 0;
+    return card(id, { on, off, ord: on ? idx + 1 : 0, btn: mine, dis: mine && (m.locked || (idx < 0 && m.picks.length >= 3)) });
+  }).join('') + '</div>';
+  h += `<div class="label" style="margin-top:14px">使用キャラ（3体）</div>` + slots(m.picks, !showPicks);
+  if (mine && !v.revealed) {
+    h += '<div class="acts">' + (m.locked
+      ? `<button type="button" class="sub" data-act="unlock">選び直す</button>`
+      : `<button type="button" class="go" data-act="lock" ${m.picks.length === 3 ? '' : 'disabled'}>この3体で決定（${m.picks.length}/3）</button>`) + '</div>';
+  }
+  return h;
+}
+
+function render(v, force){
+  const sigObj = { me: { s: me.seat, m: me.match }, net: connected, seats: [1,2].map(s => v.seats[s] && [v.seats[s].cid, v.seats[s].name, v.seats[s].match]),
+    list: v.list.map(m => [m.cid, m.name, m.seat]), key: v.key, round: v.round };
+  const sig = JSON.stringify(sigObj);
+  if (!force && sig === lastSig) return;
+  lastSig = sig;
+  const ae = document.activeElement, fsel = ae && ae.dataset ? (ae.dataset.pick ? `[data-pick="${CSS.escape(ae.dataset.pick)}"]` : ae.dataset.act ? `[data-act="${CSS.escape(ae.dataset.act)}"]` : '') : '';
+  queueMicrotask(() => { if (fsel) { const el = document.querySelector(fsel); if (el && document.activeElement !== el) el.focus({ preventScroll: true }); } });
+
+  // 席
+  $('seats').innerHTML = [1,2].map(s => {
+    const p = v.seats[s];
+    let btn = '';
+    if (p && p.self) btn = `<button type="button" class="stand" data-act="stand">席を立つ</button>`;
+    else if (!p && !me.seat) btn = `<button type="button" class="sit" data-act="sit${s}">${s}Pで参戦</button>`;
+    return `<div class="seat p${s}${p ? ' filled' : ''}"><span class="tag">${s}P</span><span class="who">${p ? esc(p.name) + (p.self ? '<small>あなた</small>' : '') : '空席'}</span>${btn}</div>` + (s === 1 ? '<div class="vs">VS</div>' : '');
+  }).join('');
+
+  // 進行・案内
+  const full = !!(v.seats[1] && v.seats[2]);
+  const role = me.seat ? 'player' : 'spec';
+  let step = 1, msg = '';
+  if (!full) {
+    msg = me.seat ? '対戦相手が席に座るのを待っています。招待リンクと合言葉を友達に送りましょう。' : '1Pか2Pの席に座ると対戦者になります。座らない場合は観戦者として両者の選出を見られます。';
+  } else if (!v.revealed) {
+    step = 3;
+    const myM = me.seat === 1 ? v.m1 : v.m2;
+    if (role === 'player') msg = myM && myM.locked ? '決定しました。相手の決定を待っています…' : 'あなたのお任せ5体から、使用する3体を選んで決定してください。';
+    else msg = `観戦中：${esc(v.seats[1].name)} と ${esc(v.seats[2].name)} が使用キャラを選んでいます。`;
+  } else { step = 4; msg = '両者の使用キャラが決まりました！'; }
+  setSteps(step);
+  const b = $('banner');
+  b.className = 'banner' + (v.revealed ? ' go' : '');
+  b.innerHTML = `<span>${msg}</span>` + (full ? `<span style="margin-inline-start:auto">第${v.round}戦</span>` : '') +
+    (v.revealed && me.seat ? `<button type="button" class="sit" data-act="next" style="background:#111;color:#fff">次の対戦（再抽選）</button>` : '');
+
+  // 結果
+  const rb = $('resultBox');
+  if (v.revealed) {
+    const team = (s, m) => `<div class="team t${s}"><b>${s}P ${esc(v.seats[s].name)}</b>${m.picks.map((id,i) => `<div>${i+1}. ${esc(FMAP.get(id).name)}</div>`).join('')}</div>`;
+    rb.innerHTML = `<h3>使用キャラ公開</h3>${team(1, v.m1)}<div class="vs">VS</div>${team(2, v.m2)}`;
+    rb.classList.remove('hidden');
+  } else rb.classList.add('hidden');
+
+  // 盤面
+  $('board').innerHTML = full || me.seat ? [1,2].map(s => `<div class="side s${s}">${sideHTML(s, v)}</div>`).join('') : '';
+
+  // 入室者
+  $('memberCount').textContent = `（${v.list.length}人）`;
+  $('memberList').innerHTML = v.list.map(m => {
+    const r = m.seat && v.seats[m.seat] && v.seats[m.seat].cid === m.cid ? m.seat + 'P' : '観戦';
+    return `<li class="${r === '観戦' ? '' : 'p' + m.seat}">${esc(m.name)}<i>${r}${m.self ? '・あなた' : ''}</i></li>`;
+  }).join('');
+}
+
+let toastT = 0;
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.add('hidden'), 2600); }
+
+// ===== 操作 =====
+document.addEventListener('click', e => {
+  const pk = e.target.closest('[data-pick]');
+  if (pk && me && me.match && !me.match.locked) {
+    const v = derive(); if (v.revealed) return;
+    const id = pk.dataset.pick, p = me.match.picks, i = p.indexOf(id);
+    if (i >= 0) p.splice(i, 1); else if (p.length < 3) p.push(id);
+    publishMe(); update(); return;
+  }
+  const a = e.target.closest('[data-act]'); if (!a || !me) return;
+  const act = a.dataset.act, v = derive();
+  if (act === 'sit1' || act === 'sit2') {
+    const s = act === 'sit1' ? 1 : 2;
+    if (v.seats[s] || me.seat) return;
+    me.seat = s; me.seatTs = Date.now(); me.match = null;
+  } else if (act === 'stand') { me.seat = null; me.seatTs = 0; me.match = null; }
+  else if (act === 'lock') { if (me.match && me.match.picks.length === 3) me.match.locked = true; }
+  else if (act === 'unlock') { if (me.match && !v.revealed) me.match.locked = false; }
+  else if (act === 'next') { if (v.revealed && me.seat) me.match = { key: v.key, round: v.round + 1, roll: roll5(), picks: [], locked: false }; }
+  publishMe(); update();
+});
+
+$('joinForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('nameIn').value.trim(), pass = $('passIn').value;
+  if (!name) { $('joinErr').textContent = 'プレイヤー名を入力してください'; return; }
+  if (!pass) { $('joinErr').textContent = '合言葉を入力してください'; return; }
+  $('joinErr').textContent = '';
+  join(name, pass);
+});
+$('leaveBtn').addEventListener('click', leave);
+$('copyBtn').addEventListener('click', async () => {
+  const url = location.href.split('#')[0];
+  try { await navigator.clipboard.writeText(url); toast('招待リンクをコピーしました（合言葉は別に伝えてください）'); }
+  catch(e) { toast(url); }
+});
+
+// ===== 起動 =====
+$('nameIn').value = ls('omakase-name') || '';
+setSteps(0);
+const sess = ss('omakase-session');
+if (sess && sess.name && sess.pass) join(sess.name, sess.pass, clean({ ...(ss('omakase-me') || {}), ts: Date.now() }) && ss('omakase-me'));
+}
+</script>
+</body>
+</html>
